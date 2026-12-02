@@ -50,6 +50,7 @@ function startLive(): () => void {
       api.develop.captureFloatFrame(params, { point: "output", space: LINEAR_REC709, maxEdge: MAX_EDGE }),
     paramsFor: (state) => paramsForSource(source, state, api.develop.normalizeParams),
     publish: (m) => setReading(m ? { kind: "measured", measurement: m } : NONE),
+    invalidate: () => setReading(WAITING),
   });
   const offSettings = api.settings.onChange((key) => {
     if (key !== "source") return;

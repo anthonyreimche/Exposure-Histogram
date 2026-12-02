@@ -8,7 +8,7 @@
 // copy shares one sampler.
 
 import { CHANNELS, type Channel, type Measurement } from "./ev";
-import { drawGraph, graphHeight, readPalette } from "./draw";
+import { drawGraph, graphHeight, isLightColour, readPalette, type GraphLook } from "./draw";
 import { retainSampler, useReading } from "./live";
 import { setPref, usePrefs, type Layout, type Prefs } from "./prefs";
 import { React, api } from "./rt";
@@ -18,8 +18,30 @@ const CHANNEL_NAME: Record<Channel, string> = { r: "Red", g: "Green", b: "Blue" 
 const CLIP_HIGHLIGHT = "var(--histogram-clip-highlight, rgba(255,50,50,0.9))";
 const CLIP_SHADOW = "var(--histogram-clip-shadow, rgba(100,140,255,1))";
 
+/** A share at two decimals. One that rounds to 0 or to all of the pixels
+ *  without being either says so, as its tint and clip bar already do. */
 function percent(share: number): string {
-  return `${(share * 100).toFixed(2)} %`;
+  const text = (share * 100).toFixed(2);
+  if (share > 0 && text === "0.00") return "<0.01 %";
+  if (share < 1 && text === "100.00") return ">99.99 %";
+  return `${text} %`;
+}
+
+/** The kit's smallest text size, in pixels, at normal text size. */
+const TEXT_2XS_PX = 9;
+
+/** The axis labels sit a pixel under the kit's smallest text, the 8 px the
+ *  core Histogram's labels use, and grow with it under Larger text. */
+function useGraphLook(): GraphLook {
+  const resolved = api.ui.useResolvedTokens();
+  return React.useMemo(() => {
+    const textPx = Number.parseFloat(resolved.text2xs);
+    return {
+      fontPx: (Number.isFinite(textPx) ? textPx : TEXT_2XS_PX) - 1,
+      fontFamily: resolved.fontFamily || "system-ui, sans-serif",
+      lightSurface: isLightColour(resolved.surface0),
+    };
+  }, [resolved]);
 }
 
 function useWidth(ref: React.RefObject<HTMLElement | null>): number {
@@ -41,7 +63,13 @@ function Graph({ measurement, prefs }: { measurement: Measurement | null; prefs:
   const wrapRef = React.useRef<HTMLDivElement>(null);
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
   const width = useWidth(wrapRef);
-  const height = graphHeight(prefs.layout);
+  const look = useGraphLook();
+  const height = graphHeight(prefs.layout, look.fontPx);
+  const themeId = api.stores.useThemeStore((s) => s.activeId);
+  const highContrast = api.stores.useSettings((s) => s.highContrast);
+  // The palette lives in CSS properties that a theme switch or High contrast
+  // rewrites without a new measurement, so those changes must redraw too.
+  const palette = React.useMemo(() => readPalette(), [themeId, highContrast]);
 
   React.useEffect(() => {
     const canvas = canvasRef.current;
@@ -52,8 +80,8 @@ function Graph({ measurement, prefs }: { measurement: Measurement | null; prefs:
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawGraph(ctx, width, measurement, prefs.layout, prefs.scale, readPalette());
-  }, [measurement, prefs.layout, prefs.scale, width, height]);
+    drawGraph(ctx, width, measurement, prefs.layout, prefs.scale, palette, look);
+  }, [measurement, prefs.layout, prefs.scale, width, height, palette, look]);
 
   return (
     <div ref={wrapRef} style={{ width: "100%" }}>
@@ -72,7 +100,7 @@ function StatsTable({ measurement }: { measurement: Measurement }) {
   const head: React.CSSProperties = { ...cell, fontWeight: 500, color: tokens.textMuted };
   const tint = (share: number, colour: string) => (share > 0 ? colour : tokens.textSecondary);
   return (
-    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 10, color: tokens.textSecondary }}>
+    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: tokens.textXs, color: tokens.textSecondary }}>
       <thead>
         <tr>
           <th style={head} />
@@ -107,7 +135,7 @@ function StatsTable({ measurement }: { measurement: Measurement }) {
 }
 
 export function ExposureHistogramPanel() {
-  const { SegmentedControl, tokens } = api.ui;
+  const { SegmentedControl, Stack, Row, Text } = api.ui;
   const photoId = api.stores.useDevelopStore((s) => s.photoId);
   const prefs = usePrefs();
   const reading = useReading();
@@ -120,10 +148,12 @@ export function ExposureHistogramPanel() {
   else if (reading.kind === "none") status = "No measurement: this graphics card can't read this frame back in floats.";
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: "8px 12px" }}>
+    <Stack gap={6} style={{ padding: "8px 12px" }}>
       <Graph measurement={measurement} prefs={prefs} />
       {status !== null ? (
-        <div style={{ fontSize: 10, color: tokens.textMuted }}>{status}</div>
+        <Text size="xs" tone="muted" selectable>
+          {status}
+        </Text>
       ) : (
         measurement && <StatsTable measurement={measurement} />
       )}
@@ -136,7 +166,7 @@ export function ExposureHistogramPanel() {
           { value: "asShot", label: "As shot", title: "The camera's exposure and white balance, before any edit" },
         ]}
       />
-      <div style={{ display: "flex", gap: 6 }}>
+      <Row gap={6} align="stretch">
         <div style={{ flex: 1 }}>
           <SegmentedControl
             size="sm"
@@ -159,7 +189,7 @@ export function ExposureHistogramPanel() {
             ]}
           />
         </div>
-      </div>
-    </div>
+      </Row>
+    </Stack>
   );
 }

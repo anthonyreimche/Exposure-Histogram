@@ -3,11 +3,28 @@
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { drawGraph } from "../src/draw";
 import { EV_WHITE } from "../src/ev";
 import { activate } from "../src/index";
 import { ExposureHistogramPanel } from "../src/Panel";
 import { React } from "../src/rt";
 import { PARAMS, fakeApi, flatFrame } from "./support/fake-api";
+
+vi.mock("../src/draw", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../src/draw")>();
+  return { ...real, drawGraph: vi.fn() };
+});
+
+/** The label colour of the palette the graph was last drawn with. */
+function lastLabel(): string | undefined {
+  return vi.mocked(drawGraph).mock.calls.at(-1)?.[5].label;
+}
+
+/** Lets the canvas hand out a context, so the graph draws. */
+function drawableCanvas(): void {
+  const ctx = { setTransform: () => {} } as CanvasRenderingContext2D;
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx);
+}
 
 function setup(...args: Parameters<typeof fakeApi>) {
   const rig = fakeApi(...args);
@@ -36,6 +53,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.mocked(drawGraph).mockClear();
+  document.documentElement.style.removeProperty("--histogram-label");
 });
 
 describe("ExposureHistogramPanel", () => {
@@ -45,6 +64,24 @@ describe("ExposureHistogramPanel", () => {
     await flush();
     expect(screen.getByText("No photo open")).toBeTruthy();
     expect(rig.captures).toEqual([]);
+  });
+
+  it("sets the status line in the kit's small muted text, selectable and growing with Larger text", async () => {
+    setup({ photoId: null });
+    render(<ExposureHistogramPanel />);
+    await flush();
+    const status = screen.getByText("No photo open");
+    expect(status.dataset.size).toBe("xs");
+    expect(status.dataset.tone).toBe("muted");
+    expect(status.dataset.selectable).toBe("true");
+  });
+
+  it("sizes the table from the kit's small text token, so it grows with Larger text", async () => {
+    const rig = setup();
+    rig.setFrame(flatFrame([0.18, 0.18, 0.18]));
+    render(<ExposureHistogramPanel />);
+    await flush();
+    expect(screen.getByRole("table").style.fontSize).toBe("var(--sl-text-xs)");
   });
 
   it("captures the edit as linear Rec.709 at the output, with no measurement overlays", async () => {
@@ -71,6 +108,66 @@ describe("ExposureHistogramPanel", () => {
     expect(row("Blue")[0]).toBe("0.00 %");
     expect(row("Blue")[1]).toBe("0.00 %");
     expect(row("Blue")[2]).toBe(`${(EV_WHITE - 0.05).toFixed(1)} EV`);
+  });
+
+  it("marks a share too small to show at two decimals as under 0.01 %, never as a tinted 0.00 %", async () => {
+    const rig = setup();
+    const frame = flatFrame([0.18, 0.18, 0.18], 200, 200);
+    frame.data.set([1, 0.18, 0.18, 1], 0);
+    frame.data.set([0.18, 0.18, 0, 1], 4);
+    rig.setFrame(frame);
+    render(<ExposureHistogramPanel />);
+    await flush();
+    expect(row("Red")[0]).toBe("<0.01 %");
+    expect(row("Blue")[1]).toBe("<0.01 %");
+    expect(row("Green")[0]).toBe("0.00 %");
+  });
+
+  it("marks a share just short of all the pixels as over 99.99 %", async () => {
+    const rig = setup();
+    const frame = flatFrame([1, 1, 1], 200, 200);
+    frame.data.set([0.18, 1, 1, 1], 0);
+    rig.setFrame(frame);
+    render(<ExposureHistogramPanel />);
+    await flush();
+    expect(row("Red")[0]).toBe(">99.99 %");
+    expect(row("Green")[0]).toBe("100.00 %");
+  });
+
+  it("goes back to measuring as soon as another photo opens, not showing the last photo's reading", async () => {
+    const rig = setup();
+    rig.setFrame(flatFrame([0.18, 0.18, 0.18]));
+    render(<ExposureHistogramPanel />);
+    await flush();
+    expect(screen.queryByRole("table")).toBeTruthy();
+    act(() => rig.develop.setState({ photoId: "p2" }));
+    expect(screen.getByText("Measuring…")).toBeTruthy();
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  it("draws the axis in the kit's text, a pixel under its smallest size, and blends for the background", async () => {
+    drawableCanvas();
+    const rig = setup();
+    rig.resolved = { ...rig.resolved, surface0: "rgb(244, 244, 244)", text2xs: "11px", fontFamily: "Inter, sans-serif" };
+    render(<ExposureHistogramPanel />);
+    await flush();
+    expect(vi.mocked(drawGraph).mock.calls.at(-1)?.[6]).toEqual({
+      fontPx: 10,
+      fontFamily: "Inter, sans-serif",
+      lightSurface: true,
+    });
+  });
+
+  it("keeps the axis at 8 px on the dark default at normal text size", async () => {
+    drawableCanvas();
+    setup();
+    render(<ExposureHistogramPanel />);
+    await flush();
+    expect(vi.mocked(drawGraph).mock.calls.at(-1)?.[6]).toEqual({
+      fontPx: 8,
+      fontFamily: "system-ui, sans-serif",
+      lightSurface: false,
+    });
   });
 
   it("measures the photo as shot once that source is picked, and remembers the choice", async () => {
@@ -117,5 +214,28 @@ describe("ExposureHistogramPanel", () => {
     expect(rig.settings.get("layout")).toBe("overlay");
     expect(rig.settings.get("scale")).toBe("log");
     expect(screen.getByRole("button", { name: "Overlay" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("redraws in the new theme's colours when the theme changes, without measuring again", async () => {
+    drawableCanvas();
+    const rig = setup();
+    rig.setFrame(flatFrame([0.18, 0.18, 0.18]));
+    render(<ExposureHistogramPanel />);
+    await flush();
+    const captured = rig.captures.length;
+    document.documentElement.style.setProperty("--histogram-label", "rgb(1, 2, 3)");
+    act(() => rig.theme.setState({ activeId: "light" }));
+    expect(lastLabel()).toBe("rgb(1, 2, 3)");
+    expect(rig.captures).toHaveLength(captured);
+  });
+
+  it("redraws in the High contrast colours when that setting changes", async () => {
+    drawableCanvas();
+    const rig = setup();
+    render(<ExposureHistogramPanel />);
+    await flush();
+    document.documentElement.style.setProperty("--histogram-label", "rgb(4, 5, 6)");
+    act(() => rig.appSettings.setState({ highContrast: true }));
+    expect(lastLabel()).toBe("rgb(4, 5, 6)");
   });
 });

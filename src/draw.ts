@@ -12,15 +12,45 @@ import { CHANNELS, EV_MIN, evTicks, type Channel, type Measurement } from "./ev"
 import { heights, peakOf, type Scale } from "./heights";
 import type { Layout } from "./prefs";
 
-export const AXIS_HEIGHT = 12;
 const STRIP_HEIGHT = 32;
 const STRIP_GAP = 3;
 const OVERLAY_HEIGHT = 84;
 const CLIP_BAR = 3;
+const LABEL_TOP = 2;
 
-export function graphHeight(layout: Layout): number {
-  const plot = layout === "stacked" ? 3 * STRIP_HEIGHT + 2 * STRIP_GAP : OVERLAY_HEIGHT;
-  return plot + AXIS_HEIGHT;
+/** What the graph takes from the theme and the text size. */
+export interface GraphLook {
+  /** The axis labels' size in pixels. */
+  fontPx: number;
+  fontFamily: string;
+  /** The background is light: additive blending would fade the overlaid
+   *  channels to white on it. */
+  lightSurface: boolean;
+}
+
+function axisHeight(fontPx: number): number {
+  return Math.max(12, Math.ceil(fontPx) + 2 * LABEL_TOP);
+}
+
+function plotHeight(layout: Layout): number {
+  return layout === "stacked" ? 3 * STRIP_HEIGHT + 2 * STRIP_GAP : OVERLAY_HEIGHT;
+}
+
+export function graphHeight(layout: Layout, fontPx: number): number {
+  return plotHeight(layout) + axisHeight(fontPx);
+}
+
+/** Whether a resolved `rgb()` or `rgba()` colour is closer to white than to
+ *  black, by its relative luminance. Anything else counts as dark. */
+export function isLightColour(colour: string): boolean {
+  const m = /rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/.exec(colour);
+  if (!m) return false;
+  const linear = (c: string) => {
+    const v = Number(c) / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = 0.2126 * linear(m[1]) + 0.7152 * linear(m[2]) + 0.0722 * linear(m[3]);
+  return luminance > 0.18;
 }
 
 const CHANNEL_RGB: Record<Channel, string> = {
@@ -86,17 +116,33 @@ function drawGrid(ctx: CanvasRenderingContext2D, w: number, plotH: number, palet
   ctx.globalAlpha = 1;
 }
 
-function drawAxis(ctx: CanvasRenderingContext2D, w: number, plotH: number, palette: Palette): void {
-  ctx.fillStyle = palette.label;
-  ctx.font = "8px system-ui, sans-serif";
-  ctx.textBaseline = "top";
+interface AxisLabel {
+  text: string;
+  x: number;
+  align: CanvasTextAlign;
+}
+
+/** Every other stop's number, centred on its line (the left edge's aligned to
+ *  the edge), with the unit trailing middle grey's 0: the right edge has no
+ *  room for it beside +2 at any panel width. */
+function axisLabels(w: number, measure: (text: string) => number): AxisLabel[] {
+  const labels: AxisLabel[] = [];
   for (const { ev, at } of evTicks()) {
     if (ev % 2 !== 0) continue;
-    ctx.textAlign = ev === EV_MIN ? "left" : "center";
-    ctx.fillText(ev > 0 ? `+${ev}` : `${ev}`, at * w, plotH + 2);
+    labels.push({ text: ev > 0 ? `+${ev}` : `${ev}`, x: at * w, align: ev === EV_MIN ? "left" : "center" });
+    if (ev === 0) labels.push({ text: "EV", x: at * w + measure("0") / 2 + measure(" "), align: "left" });
   }
-  ctx.textAlign = "right";
-  ctx.fillText("EV", w, plotH + 2);
+  return labels;
+}
+
+function drawAxis(ctx: CanvasRenderingContext2D, w: number, plotH: number, palette: Palette, look: GraphLook): void {
+  ctx.fillStyle = palette.label;
+  ctx.font = `${look.fontPx}px ${look.fontFamily}`;
+  ctx.textBaseline = "top";
+  for (const { text, x, align } of axisLabels(w, (t) => ctx.measureText(t).width)) {
+    ctx.textAlign = align;
+    ctx.fillText(text, x, plotH + LABEL_TOP);
+  }
 }
 
 function drawClipBars(
@@ -124,12 +170,13 @@ export function drawGraph(
   layout: Layout,
   scale: Scale,
   palette: Palette,
+  look: GraphLook,
 ): void {
-  const plotH = graphHeight(layout) - AXIS_HEIGHT;
-  ctx.clearRect(0, 0, w, plotH + AXIS_HEIGHT);
+  const plotH = plotHeight(layout);
+  ctx.clearRect(0, 0, w, graphHeight(layout, look.fontPx));
   ctx.lineWidth = 1;
   drawGrid(ctx, w, plotH, palette);
-  drawAxis(ctx, w, plotH, palette);
+  drawAxis(ctx, w, plotH, palette, look);
   if (!measurement) return;
 
   if (layout === "stacked") {
@@ -144,7 +191,7 @@ export function drawGraph(
 
   const box = { y: 0, h: plotH };
   const peak = Math.max(...CHANNELS.map((ch) => peakOf(measurement[ch].bins)));
-  ctx.globalCompositeOperation = "lighter";
+  ctx.globalCompositeOperation = look.lightSurface ? "multiply" : "lighter";
   for (const ch of CHANNELS) {
     fillChannel(ctx, w, box, heights(measurement[ch].bins, peak, scale), `rgba(${CHANNEL_RGB[ch]},0.7)`);
   }

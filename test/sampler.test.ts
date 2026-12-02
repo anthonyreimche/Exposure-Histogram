@@ -30,6 +30,7 @@ function rig(initial: Partial<Slice> = {}) {
   const calls: DevelopParams[] = [];
   const pending: { resolve(f: FloatFrame | null): void; reject(e: unknown): void }[] = [];
   const published: (Measurement | null)[] = [];
+  let invalidated = 0;
   const paramsFor = vi.fn((s: Slice) => s.previewParams ?? s.params);
   let sampler: Sampler | null = null;
   const start = () => {
@@ -41,10 +42,11 @@ function rig(initial: Partial<Slice> = {}) {
       },
       paramsFor,
       publish: (m) => void published.push(m),
+      invalidate: () => void invalidated++,
     });
     return sampler;
   };
-  return { develop, calls, pending, published, paramsFor, start, sampler: () => sampler! };
+  return { develop, calls, pending, published, paramsFor, start, sampler: () => sampler!, invalidated: () => invalidated };
 }
 
 /** Settles capture `i` and lets its promise chain run. */
@@ -111,6 +113,18 @@ describe("startSampler", () => {
     expect(r.published).toHaveLength(1);
   });
 
+  it("invalidates the reading the moment another photo opens, before its capture resolves", async () => {
+    const r = rig();
+    r.start();
+    await vi.advanceTimersByTimeAsync(0);
+    await settle(r, 0, grey(0.18));
+    expect(r.invalidated()).toBe(0);
+    r.develop.setState({ photoId: "p2" });
+    expect(r.invalidated()).toBe(1);
+    r.develop.setState({ histogram: histogram() });
+    expect(r.invalidated()).toBe(1);
+  });
+
   it("publishes null when the photo closes", async () => {
     const r = rig();
     r.start();
@@ -143,6 +157,51 @@ describe("startSampler", () => {
     r.pending[1].reject(new Error("GPU lost"));
     await vi.advanceTimersByTimeAsync(0);
     expect(r.published).toEqual([null, null]);
+  });
+
+  it("keeps waiting when a new photo's capture comes back null before its first settled render", async () => {
+    const r = rig();
+    r.start();
+    await vi.advanceTimersByTimeAsync(0);
+    await settle(r, 0, grey(0.18));
+    r.develop.setState({ photoId: "p2" });
+    await vi.advanceTimersByTimeAsync(THROTTLE_MS);
+    expect(r.calls).toHaveLength(2);
+    await settle(r, 1, null);
+    expect(r.published).toHaveLength(1);
+    r.develop.setState({ histogram: histogram() });
+    await vi.advanceTimersByTimeAsync(THROTTLE_MS);
+    expect(r.calls).toHaveLength(3);
+    await settle(r, 2, grey(0.5));
+    expect(r.published).toHaveLength(2);
+    expect(r.published[1]?.pixels).toBe(4);
+  });
+
+  it("keeps waiting when a new photo's capture fails before its first settled render", async () => {
+    const r = rig();
+    r.start();
+    await vi.advanceTimersByTimeAsync(0);
+    await settle(r, 0, grey(0.18));
+    r.develop.setState({ photoId: "p2" });
+    await vi.advanceTimersByTimeAsync(THROTTLE_MS);
+    r.pending[1].reject(new Error("between photos"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(r.published).toHaveLength(1);
+  });
+
+  it("publishes null for a new photo once a settled render still yields no frame", async () => {
+    const r = rig();
+    r.start();
+    await vi.advanceTimersByTimeAsync(0);
+    await settle(r, 0, grey(0.18));
+    r.develop.setState({ photoId: "p2" });
+    await vi.advanceTimersByTimeAsync(THROTTLE_MS);
+    await settle(r, 1, null);
+    r.develop.setState({ histogram: histogram() });
+    await vi.advanceTimersByTimeAsync(THROTTLE_MS);
+    await settle(r, 2, null);
+    expect(r.published).toHaveLength(2);
+    expect(r.published[1]).toBeNull();
   });
 
   it("stops capturing and drops the capture under way when stopped", async () => {
