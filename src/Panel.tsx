@@ -64,6 +64,7 @@ function Graph({ measurement, prefs }: { measurement: Measurement | null; prefs:
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
   const width = useWidth(wrapRef);
   const look = useGraphLook();
+  const t = api.i18n.useT();
   const height = graphHeight(prefs.layout, look.fontPx);
   const themeId = api.stores.useThemeStore((s) => s.activeId);
   const highContrast = api.stores.useSettings((s) => s.highContrast);
@@ -87,7 +88,7 @@ function Graph({ measurement, prefs }: { measurement: Measurement | null; prefs:
     <div ref={wrapRef} style={{ width: "100%" }}>
       <canvas
         ref={canvasRef}
-        aria-label="Exposure histogram"
+        aria-label={t("Exposure histogram")}
         style={{ display: "block", width, height, borderRadius: 4, background: api.ui.tokens.surface0 }}
       />
     </div>
@@ -96,6 +97,7 @@ function Graph({ measurement, prefs }: { measurement: Measurement | null; prefs:
 
 function StatsTable({ measurement }: { measurement: Measurement }) {
   const { tokens } = api.ui;
+  const t = api.i18n.useT();
   const cell: React.CSSProperties = { padding: "1px 0", textAlign: "right", fontVariantNumeric: "tabular-nums" };
   const head: React.CSSProperties = { ...cell, fontWeight: 500, color: tokens.textMuted };
   const tint = (share: number, colour: string) => (share > 0 ? colour : tokens.textSecondary);
@@ -104,14 +106,14 @@ function StatsTable({ measurement }: { measurement: Measurement }) {
       <thead>
         <tr>
           <th style={head} />
-          <th style={head} title="Share of the channel's pixels at white">
-            Over
+          <th style={head} title={t("Share of the channel's pixels at white")}>
+            {t("Over")}
           </th>
-          <th style={head} title="Share of the channel's pixels at black">
-            Under
+          <th style={head} title={t("Share of the channel's pixels at black")}>
+            {t("Under")}
           </th>
-          <th style={head} title="Stops from the channel's brightest pixels up to white">
-            Headroom
+          <th style={head} title={t("Stops from the channel's brightest pixels up to white")}>
+            {t("Headroom")}
           </th>
         </tr>
       </thead>
@@ -121,7 +123,7 @@ function StatsTable({ measurement }: { measurement: Measurement }) {
           return (
             <tr key={ch}>
               <th scope="row" style={{ ...head, textAlign: "left" }}>
-                {CHANNEL_NAME[ch]}
+                {t(CHANNEL_NAME[ch])}
               </th>
               <td style={{ ...cell, color: tint(s.over, CLIP_HIGHLIGHT) }}>{percent(s.over)}</td>
               <td style={{ ...cell, color: tint(s.under, CLIP_SHADOW) }}>{percent(s.under)}</td>
@@ -139,13 +141,14 @@ export function ExposureHistogramPanel() {
   const photoId = api.stores.useDevelopStore((s) => s.photoId);
   const prefs = usePrefs();
   const reading = useReading();
+  const t = api.i18n.useT();
   React.useEffect(() => retainSampler(), []);
 
   const measurement = photoId !== null && reading.kind === "measured" ? reading.measurement : null;
   let status: string | null = null;
-  if (photoId === null) status = "No photo open";
-  else if (reading.kind === "waiting") status = "Measuring…";
-  else if (reading.kind === "none") status = "No measurement: this graphics card can't read this frame back in floats.";
+  if (photoId === null) status = t("No photo open");
+  else if (reading.kind === "waiting") status = t("Measuring…");
+  else if (reading.kind === "none") status = t("No measurement: this graphics card can't read this frame back in floats.");
 
   return (
     <Stack gap={6} style={{ padding: "8px 12px" }}>
@@ -162,8 +165,8 @@ export function ExposureHistogramPanel() {
         value={prefs.source}
         onChange={(v) => setPref("source", v === "asShot" ? "asShot" : "edited")}
         options={[
-          { value: "edited", label: "Edited", title: "The photo as the view shows it" },
-          { value: "asShot", label: "As shot", title: "The camera's exposure and white balance, before any edit" },
+          { value: "edited", label: t("Edited"), title: t("The photo as the view shows it") },
+          { value: "asShot", label: t("As shot"), title: t("The camera's exposure and white balance, before any edit") },
         ]}
       />
       <Row gap={6} align="stretch">
@@ -173,8 +176,8 @@ export function ExposureHistogramPanel() {
             value={prefs.layout}
             onChange={(v) => setPref("layout", v as Layout)}
             options={[
-              { value: "stacked", label: "Stacked" },
-              { value: "overlay", label: "Overlay" },
+              { value: "stacked", label: t("Stacked") },
+              { value: "overlay", label: t("Overlay") },
             ]}
           />
         </div>
@@ -184,8 +187,8 @@ export function ExposureHistogramPanel() {
             value={prefs.scale}
             onChange={(v) => setPref("scale", v === "log" ? "log" : "linear")}
             options={[
-              { value: "linear", label: "Linear", title: "Bar heights by pixel count" },
-              { value: "log", label: "Log", title: "Bar heights by the log of the pixel count, so sparse tones show" },
+              { value: "linear", label: t("Linear"), title: t("Bar heights by pixel count") },
+              { value: "log", label: t("Log"), title: t("Bar heights by the log of the pixel count, so sparse tones show") },
             ]}
           />
         </div>

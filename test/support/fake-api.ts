@@ -37,7 +37,7 @@ type FakeThemeStore = UseBoundStore<StoreApi<ActiveIdState>>;
 type FakeSettingsStore = UseBoundStore<StoreApi<Pick<AppSettings, "highContrast">>>;
 
 /** The members of SafelightAPI this fake implements, typed against the real thing. */
-type FakeMembers = Pick<SafelightAPI, "version" | "extensionId" | "react" | "registerPanel"> & {
+type FakeMembers = Pick<SafelightAPI, "version" | "extensionId" | "react" | "registerPanel" | "i18n"> & {
   settings: SafelightAPI["settings"];
   ui: Pick<SafelightAPI["ui"], "SegmentedControl" | "Stack" | "Row" | "Text" | "tokens" | "useResolvedTokens">;
   develop: Pick<SafelightAPI["develop"], "captureFloatFrame" | "normalizeParams">;
@@ -61,7 +61,13 @@ export interface Rig {
   settings: Map<string, unknown>;
   /** What useResolvedTokens answers with; a test may change it before rendering. */
   resolved: ResolvedTokens;
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
 }
+
+/** Fills `{name}` placeholders the way core does; plural forms aren't needed here. */
+const fill = (text: string, values?: Readonly<Record<string, string | number>>): string =>
+  text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
 
 export const PARAMS = { exposure: 0.7, temperature: 4800, tint: 5 } as DevelopParams;
 
@@ -82,7 +88,15 @@ const RESOLVED = {
   fontFamily: "system-ui, sans-serif",
 } as Partial<ResolvedTokens> as ResolvedTokens;
 
-export function fakeApi(initial: Partial<DevelopSlice> = {}): Rig {
+export function fakeApi(
+  initial: Partial<DevelopSlice> = {},
+  { language = "en", messages = {} as Record<string, string> } = {},
+): Rig {
+  const asked = new Set<string>();
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    asked.add(key);
+    return fill(messages[key] ?? key, values);
+  };
   const panels: PanelContribution[] = [];
   const captures: CaptureCall[] = [];
   const settings = new Map<string, unknown>();
@@ -138,6 +152,13 @@ export function fakeApi(initial: Partial<DevelopSlice> = {}): Rig {
     extensionId: "exposure-histogram",
     react: React,
     registerPanel: (c) => void panels.push(c),
+    i18n: {
+      t,
+      useT: () => t,
+      language: () => language,
+      useLanguage: () => language,
+      onChange: () => () => {},
+    },
     settings: {
       get: <T,>(key: string, fallback: T): T => (settings.has(key) ? (settings.get(key) as T) : fallback),
       set: (key, value) => {
@@ -171,6 +192,7 @@ export function fakeApi(initial: Partial<DevelopSlice> = {}): Rig {
     captures,
     setFrame: (f) => void (frame = f),
     settings,
+    asked,
     get resolved() {
       return rig.resolved;
     },

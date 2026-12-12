@@ -343,104 +343,104 @@ function pe(e) {
 	}, [e]), t;
 }
 function me({ measurement: e, prefs: t }) {
-	let n = j.useRef(null), r = j.useRef(null), i = pe(n), a = fe(), o = x(t.layout, a.fontPx), s = M.stores.useThemeStore((e) => e.activeId), c = M.stores.useSettings((e) => e.highContrast), l = j.useMemo(() => w(), [s, c]);
+	let n = j.useRef(null), r = j.useRef(null), i = pe(n), a = fe(), o = M.i18n.useT(), s = x(t.layout, a.fontPx), c = M.stores.useThemeStore((e) => e.activeId), l = M.stores.useSettings((e) => e.highContrast), u = j.useMemo(() => w(), [c, l]);
 	return j.useEffect(() => {
 		let n = r.current;
 		if (!n) return;
-		let s = window.devicePixelRatio || 1;
-		n.width = Math.round(i * s), n.height = Math.round(o * s);
+		let o = window.devicePixelRatio || 1;
+		n.width = Math.round(i * o), n.height = Math.round(s * o);
 		let c = n.getContext("2d");
-		c && (c.setTransform(s, 0, 0, s, 0, 0), A(c, i, e, t.layout, t.scale, l, a));
+		c && (c.setTransform(o, 0, 0, o, 0, 0), A(c, i, e, t.layout, t.scale, u, a));
 	}, [
 		e,
 		t.layout,
 		t.scale,
 		i,
-		o,
-		l,
+		s,
+		u,
 		a
 	]), /* @__PURE__ */ j.createElement("div", {
 		ref: n,
 		style: { width: "100%" }
 	}, /* @__PURE__ */ j.createElement("canvas", {
 		ref: r,
-		"aria-label": "Exposure histogram",
+		"aria-label": o("Exposure histogram"),
 		style: {
 			display: "block",
 			width: i,
-			height: o,
+			height: s,
 			borderRadius: 4,
 			background: M.ui.tokens.surface0
 		}
 	}));
 }
 function Q({ measurement: e }) {
-	let { tokens: t } = M.ui, n = {
+	let { tokens: t } = M.ui, n = M.i18n.useT(), r = {
 		padding: "1px 0",
 		textAlign: "right",
 		fontVariantNumeric: "tabular-nums"
-	}, r = {
-		...n,
+	}, i = {
+		...r,
 		fontWeight: 500,
 		color: t.textMuted
-	}, i = (e, n) => e > 0 ? n : t.textSecondary;
+	}, a = (e, n) => e > 0 ? n : t.textSecondary;
 	return /* @__PURE__ */ j.createElement("table", { style: {
 		width: "100%",
 		borderCollapse: "collapse",
 		fontSize: t.textXs,
 		color: t.textSecondary
-	} }, /* @__PURE__ */ j.createElement("thead", null, /* @__PURE__ */ j.createElement("tr", null, /* @__PURE__ */ j.createElement("th", { style: r }), /* @__PURE__ */ j.createElement("th", {
-		style: r,
-		title: "Share of the channel's pixels at white"
-	}, "Over"), /* @__PURE__ */ j.createElement("th", {
-		style: r,
-		title: "Share of the channel's pixels at black"
-	}, "Under"), /* @__PURE__ */ j.createElement("th", {
-		style: r,
-		title: "Stops from the channel's brightest pixels up to white"
-	}, "Headroom"))), /* @__PURE__ */ j.createElement("tbody", null, c.map((t) => {
-		let a = e[t];
+	} }, /* @__PURE__ */ j.createElement("thead", null, /* @__PURE__ */ j.createElement("tr", null, /* @__PURE__ */ j.createElement("th", { style: i }), /* @__PURE__ */ j.createElement("th", {
+		style: i,
+		title: n("Share of the channel's pixels at white")
+	}, n("Over")), /* @__PURE__ */ j.createElement("th", {
+		style: i,
+		title: n("Share of the channel's pixels at black")
+	}, n("Under")), /* @__PURE__ */ j.createElement("th", {
+		style: i,
+		title: n("Stops from the channel's brightest pixels up to white")
+	}, n("Headroom")))), /* @__PURE__ */ j.createElement("tbody", null, c.map((t) => {
+		let o = e[t];
 		return /* @__PURE__ */ j.createElement("tr", { key: t }, /* @__PURE__ */ j.createElement("th", {
 			scope: "row",
 			style: {
-				...r,
+				...i,
 				textAlign: "left"
 			}
-		}, ce[t]), /* @__PURE__ */ j.createElement("td", { style: {
-			...n,
-			color: i(a.over, le)
-		} }, Z(a.over)), /* @__PURE__ */ j.createElement("td", { style: {
-			...n,
-			color: i(a.under, ue)
-		} }, Z(a.under)), /* @__PURE__ */ j.createElement("td", { style: n }, `${a.headroom.toFixed(1)} EV`));
+		}, n(ce[t])), /* @__PURE__ */ j.createElement("td", { style: {
+			...r,
+			color: a(o.over, le)
+		} }, Z(o.over)), /* @__PURE__ */ j.createElement("td", { style: {
+			...r,
+			color: a(o.under, ue)
+		} }, Z(o.under)), /* @__PURE__ */ j.createElement("td", { style: r }, `${o.headroom.toFixed(1)} EV`));
 	})));
 }
 function he() {
-	let { SegmentedControl: e, Stack: t, Row: n, Text: r } = M.ui, i = M.stores.useDevelopStore((e) => e.photoId), a = B(), o = ie();
+	let { SegmentedControl: e, Stack: t, Row: n, Text: r } = M.ui, i = M.stores.useDevelopStore((e) => e.photoId), a = B(), o = ie(), s = M.i18n.useT();
 	j.useEffect(() => se(), []);
-	let s = i !== null && o.kind === "measured" ? o.measurement : null, c = null;
-	return i === null ? c = "No photo open" : o.kind === "waiting" ? c = "Measuring…" : o.kind === "none" && (c = "No measurement: this graphics card can't read this frame back in floats."), /* @__PURE__ */ j.createElement(t, {
+	let c = i !== null && o.kind === "measured" ? o.measurement : null, l = null;
+	return i === null ? l = s("No photo open") : o.kind === "waiting" ? l = s("Measuring…") : o.kind === "none" && (l = s("No measurement: this graphics card can't read this frame back in floats.")), /* @__PURE__ */ j.createElement(t, {
 		gap: 6,
 		style: { padding: "8px 12px" }
 	}, /* @__PURE__ */ j.createElement(me, {
-		measurement: s,
+		measurement: c,
 		prefs: a
-	}), c === null ? s && /* @__PURE__ */ j.createElement(Q, { measurement: s }) : /* @__PURE__ */ j.createElement(r, {
+	}), l === null ? c && /* @__PURE__ */ j.createElement(Q, { measurement: c }) : /* @__PURE__ */ j.createElement(r, {
 		size: "xs",
 		tone: "muted",
 		selectable: !0
-	}, c), /* @__PURE__ */ j.createElement(e, {
+	}, l), /* @__PURE__ */ j.createElement(e, {
 		size: "sm",
 		value: a.source,
 		onChange: (e) => R("source", e === "asShot" ? "asShot" : "edited"),
 		options: [{
 			value: "edited",
-			label: "Edited",
-			title: "The photo as the view shows it"
+			label: s("Edited"),
+			title: s("The photo as the view shows it")
 		}, {
 			value: "asShot",
-			label: "As shot",
-			title: "The camera's exposure and white balance, before any edit"
+			label: s("As shot"),
+			title: s("The camera's exposure and white balance, before any edit")
 		}]
 	}), /* @__PURE__ */ j.createElement(n, {
 		gap: 6,
@@ -451,10 +451,10 @@ function he() {
 		onChange: (e) => R("layout", e),
 		options: [{
 			value: "stacked",
-			label: "Stacked"
+			label: s("Stacked")
 		}, {
 			value: "overlay",
-			label: "Overlay"
+			label: s("Overlay")
 		}]
 	})), /* @__PURE__ */ j.createElement("div", { style: { flex: 1 } }, /* @__PURE__ */ j.createElement(e, {
 		size: "sm",
@@ -462,12 +462,12 @@ function he() {
 		onChange: (e) => R("scale", e === "log" ? "log" : "linear"),
 		options: [{
 			value: "linear",
-			label: "Linear",
-			title: "Bar heights by pixel count"
+			label: s("Linear"),
+			title: s("Bar heights by pixel count")
 		}, {
 			value: "log",
-			label: "Log",
-			title: "Bar heights by the log of the pixel count, so sparse tones show"
+			label: s("Log"),
+			title: s("Bar heights by the log of the pixel count, so sparse tones show")
 		}]
 	}))));
 }

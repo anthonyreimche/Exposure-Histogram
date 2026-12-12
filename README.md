@@ -36,6 +36,13 @@ is at white in the rendering, not that the sensor itself saturated.
 It needs a graphics card that can read frames back in floats. On one that
 can't, the panel says so.
 
+## Languages
+
+From 1.1.0, on Safelight 3.2.11 or newer, the panel follows Safelight's
+language: English, French, German, Simplified Chinese and Traditional
+Chinese. The translations are in `locales/`, keyed by the English text. The
+EV figures and percentages read the same in every language.
+
 ## Development
 
 ```bash
