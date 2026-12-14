@@ -29,7 +29,7 @@ function f(e, t) {
 	for (let t = 255; t >= 0; t--) if (a += e[t], a > i) return (255 - t) * r;
 	return n;
 }
-function p(e) {
+function ee(e) {
 	let t = Math.floor(e.length / 4);
 	if (t === 0) return null;
 	let n = c.map(() => /* @__PURE__ */ new Uint32Array(256)), r = [
@@ -60,12 +60,12 @@ function p(e) {
 }
 //#endregion
 //#region src/heights.ts
-function m(e) {
+function p(e) {
 	let t = 1;
 	for (let n = 1; n < e.length - 1; n++) e[n] > t && (t = e[n]);
 	return t;
 }
-function h(e, t, n) {
+function m(e, t, n) {
 	let r = new Float32Array(e.length), i = Math.log1p(t);
 	for (let a = 0; a < e.length; a++) {
 		let o = n === "log" ? Math.log1p(e[a]) / i : e[a] / t;
@@ -75,17 +75,17 @@ function h(e, t, n) {
 }
 //#endregion
 //#region src/draw.ts
-var g = 32, _ = 84, v = 3, y = 2;
-function ee(e) {
+var h = 32, g = 84, _ = 3, v = 2;
+function te(e) {
 	return Math.max(12, Math.ceil(e) + 4);
 }
-function b(e) {
-	return e === "stacked" ? 102 : _;
+function y(e) {
+	return e === "stacked" ? 102 : g;
 }
-function x(e, t) {
-	return b(e) + ee(t);
+function b(e, t) {
+	return y(e) + te(t);
 }
-function te(e) {
+function x(e) {
 	let t = /rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/.exec(e);
 	if (!t) return !1;
 	let n = (e) => {
@@ -145,112 +145,112 @@ function D(e, t) {
 }
 function O(e, t, n, r, i) {
 	e.fillStyle = r.label, e.font = `${i.fontPx}px ${i.fontFamily}`, e.textBaseline = "top";
-	for (let { text: r, x: i, align: a } of D(t, (t) => e.measureText(t).width)) e.textAlign = a, e.fillText(r, i, n + y);
+	for (let { text: r, x: i, align: a } of D(t, (t) => e.measureText(t).width)) e.textAlign = a, e.fillText(r, i, n + v);
 }
 function k(e, t, n, r, i, a) {
-	r && (e.fillStyle = a.clipShadow, e.fillRect(0, n.y, v, n.h)), i && (e.fillStyle = a.clipHighlight, e.fillRect(t - v, n.y, v, n.h));
+	r && (e.fillStyle = a.clipShadow, e.fillRect(0, n.y, _, n.h)), i && (e.fillStyle = a.clipHighlight, e.fillRect(t - _, n.y, _, n.h));
 }
-function A(e, t, n, r, i, a, o) {
-	let s = b(r);
-	if (e.clearRect(0, 0, t, x(r, o.fontPx)), e.lineWidth = 1, E(e, t, s, a), O(e, t, s, a, o), !n) return;
+function re(e, t, n, r, i, a, o) {
+	let s = y(r);
+	if (e.clearRect(0, 0, t, b(r, o.fontPx)), e.lineWidth = 1, E(e, t, s, a), O(e, t, s, a, o), !n) return;
 	if (r === "stacked") {
 		c.forEach((r, o) => {
 			let s = {
 				y: o * 35,
-				h: g
+				h
 			}, c = n[r];
-			T(e, t, s, h(c.bins, m(c.bins), i), `rgba(${S[r]},0.85)`), k(e, t, s, c.under > 0, c.over > 0, a);
+			T(e, t, s, m(c.bins, p(c.bins), i), `rgba(${S[r]},0.85)`), k(e, t, s, c.under > 0, c.over > 0, a);
 		});
 		return;
 	}
 	let l = {
 		y: 0,
 		h: s
-	}, u = Math.max(...c.map((e) => m(n[e].bins)));
+	}, u = Math.max(...c.map((e) => p(n[e].bins)));
 	e.globalCompositeOperation = o.lightSurface ? "multiply" : "lighter";
-	for (let r of c) T(e, t, l, h(n[r].bins, u, i), `rgba(${S[r]},0.7)`);
+	for (let r of c) T(e, t, l, m(n[r].bins, u, i), `rgba(${S[r]},0.7)`);
 	e.globalCompositeOperation = "source-over";
 	let d = (e) => c.some((t) => n[t][e] > 0);
 	k(e, t, l, d("under"), d("over"), a);
 }
 //#endregion
 //#region src/rt.ts
-var j, M;
-function re(e) {
-	M = e, j = e.react;
+var A, j;
+function ie(e) {
+	j = e, A = e.react;
 }
 //#endregion
 //#region src/prefs.ts
-var N = {
+var M = {
 	source: "edited",
 	layout: "stacked",
 	scale: "linear"
-}, P = {
+}, N = {
 	source: ["edited", "asShot"],
 	layout: ["stacked", "overlay"],
 	scale: ["linear", "log"]
 };
-function F(e, t) {
-	let n = t(e, N[e]);
-	return P[e].includes(n) ? n : N[e];
+function P(e, t) {
+	let n = t(e, M[e]);
+	return N[e].includes(n) ? n : M[e];
 }
-function I(e) {
+function F(e) {
 	return {
-		source: F("source", e),
-		layout: F("layout", e),
-		scale: F("scale", e)
+		source: P("source", e),
+		layout: P("layout", e),
+		scale: P("scale", e)
 	};
 }
-function L() {
-	return I(M.settings.get);
+function I() {
+	return F(j.settings.get);
 }
-function R(e, t) {
-	M.settings.set(e, t);
+function L(e, t) {
+	j.settings.set(e, t);
+}
+function R() {
+	for (let e of Object.keys(M)) j.settings.set(e, M[e]);
 }
 function z() {
-	for (let e of Object.keys(N)) M.settings.set(e, N[e]);
+	let [e, t] = A.useState(I);
+	return A.useEffect(() => j.settings.onChange(() => t(I())), []), e;
 }
-function B() {
-	let [e, t] = j.useState(L);
-	return j.useEffect(() => M.settings.onChange(() => t(L())), []), e;
-}
-function V(e) {
-	let { develop: t, capture: n, paramsFor: r, publish: i, invalidate: a } = e, o = e.throttleMs ?? 150, s = !1, c = !1, l = !1, u = null, d = -Infinity, f = 0, m = !0;
-	function h() {
+function B(e) {
+	let { develop: t, capture: n, paramsFor: r, publish: i, invalidate: a } = e, o = e.throttleMs ?? 150, s = !1, c = !1, l = !1, u = null, d = -Infinity, f = 0, p = !0;
+	function m() {
 		u = null;
 		let e = t.getState();
 		if (s || e.photoId === null) return;
 		c = !0, d = Date.now();
-		let a = f, o = () => !s && a === f, h = m, _ = () => {
-			o() && h && i(null);
+		let a = f, o = () => !s && a === f, m = p, g = () => {
+			o() && m && i(null);
 		};
 		n(r(e)).then((e) => {
-			e ? o() && i(p(e.data)) : _();
-		}, _).finally(() => {
-			c = !1, l && !s && (l = !1, g());
+			e ? o() && i(ee(e.data)) : g();
+		}, g).finally(() => {
+			c = !1, l && !s && (l = !1, h());
 		});
 	}
-	function g() {
-		s || (c ? l = !0 : u === null && (u = setTimeout(h, Math.max(0, o - (Date.now() - d)))));
+	function h() {
+		s || (c ? l = !0 : u === null && (u = setTimeout(m, Math.max(0, o - (Date.now() - d)))));
 	}
-	function _() {
+	function g() {
 		u !== null && clearTimeout(u), u = null;
 	}
-	let v = t.subscribe((e, t) => {
-		e.photoId === t.photoId ? e.histogram !== t.histogram && (m = !0) : (f++, m = !1, e.photoId !== null && a()), e.photoId === null ? (l = !1, _(), i(null)) : (e.histogram !== t.histogram || e.photoId !== t.photoId) && g();
+	let _ = t.subscribe((e, t) => {
+		e.photoId === t.photoId ? e.histogram !== t.histogram && (p = !0) : (f++, p = !1, e.photoId !== null && a()), e.photoId === null ? (l = !1, g(), i(null)) : (e.histogram !== t.histogram || e.photoId !== t.photoId) && h();
 	});
-	return g(), {
+	return h(), {
 		stop() {
-			s = !0, v(), _();
+			s = !0, _(), g();
 		},
 		refresh() {
-			f++, g();
+			f++, h();
 		}
 	};
 }
 //#endregion
 //#region src/source.ts
-function H(e, t, n) {
+function V(e, t, n) {
 	return n({
 		temperature: t,
 		tint: 0,
@@ -262,44 +262,44 @@ function H(e, t, n) {
 		processVersion: e.processVersion
 	});
 }
-function U(e, t, n) {
-	return e === "asShot" ? H(t.params, t.asShotTemperature, n) : t.previewParams ?? t.params;
+function H(e, t, n) {
+	return e === "asShot" ? V(t.params, t.asShotTemperature, n) : t.previewParams ?? t.params;
 }
 //#endregion
 //#region src/live.ts
-var W = { kind: "waiting" }, G = { kind: "none" }, K = 512, q = {
+var U = { kind: "waiting" }, W = { kind: "none" }, G = 512, K = {
 	encoding: "linear",
 	primaries: "rec709"
-}, J = W, Y = /* @__PURE__ */ new Set();
-function X(e) {
-	J = e;
-	for (let e of Y) e();
-}
-function ie() {
-	return j.useSyncExternalStore((e) => (Y.add(e), () => void Y.delete(e)), () => J);
+}, q = U, J = /* @__PURE__ */ new Set();
+function Y(e) {
+	q = e;
+	for (let e of J) e();
 }
 function ae() {
-	let e = L().source, t = V({
-		develop: M.stores.useDevelopStore,
-		capture: (e) => M.develop.captureFloatFrame(e, {
+	return A.useSyncExternalStore((e) => (J.add(e), () => void J.delete(e)), () => q);
+}
+function oe() {
+	let e = I().source, t = B({
+		develop: j.stores.useDevelopStore,
+		capture: (e) => j.develop.captureFloatFrame(e, {
 			point: "output",
-			space: q,
-			maxEdge: K
+			space: K,
+			maxEdge: G
 		}),
-		paramsFor: (t) => U(e, t, M.develop.normalizeParams),
-		publish: (e) => X(e ? {
+		paramsFor: (t) => H(e, t, j.develop.normalizeParams),
+		publish: (e) => Y(e ? {
 			kind: "measured",
 			measurement: e
-		} : G),
-		invalidate: () => X(W)
-	}), n = M.settings.onChange((n) => {
-		n === "source" && (e = L().source, t.refresh());
+		} : W),
+		invalidate: () => Y(U)
+	}), n = j.settings.onChange((n) => {
+		n === "source" && (e = I().source, t.refresh());
 	});
 	return () => {
-		n(), t.stop(), X(W);
+		n(), t.stop(), Y(U);
 	};
 }
-function oe(e) {
+function se(e) {
 	let t = 0, n = null;
 	return () => {
 		t++ === 0 && (n = e());
@@ -309,30 +309,33 @@ function oe(e) {
 		};
 	};
 }
-var se = oe(ae), ce = {
+var ce = se(oe), le = {
 	r: "Red",
 	g: "Green",
 	b: "Blue"
-}, le = "var(--histogram-clip-highlight, rgba(255,50,50,0.9))", ue = "var(--histogram-clip-shadow, rgba(100,140,255,1))";
-function Z(e) {
+}, ue = "var(--histogram-clip-highlight, rgba(255,50,50,0.9))", de = "var(--histogram-clip-shadow, rgba(100,140,255,1))";
+function X(e) {
 	let t = (e * 100).toFixed(2);
 	return e > 0 && t === "0.00" ? "<0.01 %" : e < 1 && t === "100.00" ? ">99.99 %" : `${t} %`;
 }
-var de = 9;
-function fe() {
-	let e = M.ui.useResolvedTokens();
-	return j.useMemo(() => {
+var fe = 9, Z = {
+	flex: "1 1 0%",
+	minWidth: "max-content"
+};
+function pe() {
+	let e = j.ui.useResolvedTokens();
+	return A.useMemo(() => {
 		let t = Number.parseFloat(e.text2xs);
 		return {
-			fontPx: (Number.isFinite(t) ? t : de) - 1,
+			fontPx: (Number.isFinite(t) ? t : fe) - 1,
 			fontFamily: e.fontFamily || "system-ui, sans-serif",
-			lightSurface: te(e.surface0)
+			lightSurface: x(e.surface0)
 		};
 	}, [e]);
 }
-function pe(e) {
-	let [t, n] = j.useState(256);
-	return j.useEffect(() => {
+function me(e) {
+	let [t, n] = A.useState(256);
+	return A.useEffect(() => {
 		let t = e.current;
 		if (!t || typeof ResizeObserver > "u") return;
 		let r = new ResizeObserver((e) => {
@@ -342,15 +345,15 @@ function pe(e) {
 		return r.observe(t), () => r.disconnect();
 	}, [e]), t;
 }
-function me({ measurement: e, prefs: t }) {
-	let n = j.useRef(null), r = j.useRef(null), i = pe(n), a = fe(), o = M.i18n.useT(), s = x(t.layout, a.fontPx), c = M.stores.useThemeStore((e) => e.activeId), l = M.stores.useSettings((e) => e.highContrast), u = j.useMemo(() => w(), [c, l]);
-	return j.useEffect(() => {
+function Q({ measurement: e, prefs: t }) {
+	let n = A.useRef(null), r = A.useRef(null), i = me(n), a = pe(), o = j.i18n.useT(), s = b(t.layout, a.fontPx), c = j.stores.useThemeStore((e) => e.activeId), l = j.stores.useSettings((e) => e.highContrast), u = A.useMemo(() => w(), [c, l]);
+	return A.useEffect(() => {
 		let n = r.current;
 		if (!n) return;
 		let o = window.devicePixelRatio || 1;
 		n.width = Math.round(i * o), n.height = Math.round(s * o);
 		let c = n.getContext("2d");
-		c && (c.setTransform(o, 0, 0, o, 0, 0), A(c, i, e, t.layout, t.scale, u, a));
+		c && (c.setTransform(o, 0, 0, o, 0, 0), re(c, i, e, t.layout, t.scale, u, a));
 	}, [
 		e,
 		t.layout,
@@ -359,10 +362,10 @@ function me({ measurement: e, prefs: t }) {
 		s,
 		u,
 		a
-	]), /* @__PURE__ */ j.createElement("div", {
+	]), /* @__PURE__ */ A.createElement("div", {
 		ref: n,
 		style: { width: "100%" }
-	}, /* @__PURE__ */ j.createElement("canvas", {
+	}, /* @__PURE__ */ A.createElement("canvas", {
 		ref: r,
 		"aria-label": o("Exposure histogram"),
 		style: {
@@ -370,12 +373,12 @@ function me({ measurement: e, prefs: t }) {
 			width: i,
 			height: s,
 			borderRadius: 4,
-			background: M.ui.tokens.surface0
+			background: j.ui.tokens.surface0
 		}
 	}));
 }
-function Q({ measurement: e }) {
-	let { tokens: t } = M.ui, n = M.i18n.useT(), r = {
+function he({ measurement: e }) {
+	let { tokens: t } = j.ui, n = j.i18n.useT(), r = {
 		padding: "1px 0",
 		textAlign: "right",
 		fontVariantNumeric: "tabular-nums"
@@ -384,55 +387,55 @@ function Q({ measurement: e }) {
 		fontWeight: 500,
 		color: t.textMuted
 	}, a = (e, n) => e > 0 ? n : t.textSecondary;
-	return /* @__PURE__ */ j.createElement("table", { style: {
+	return /* @__PURE__ */ A.createElement("table", { style: {
 		width: "100%",
 		borderCollapse: "collapse",
 		fontSize: t.textXs,
 		color: t.textSecondary
-	} }, /* @__PURE__ */ j.createElement("thead", null, /* @__PURE__ */ j.createElement("tr", null, /* @__PURE__ */ j.createElement("th", { style: i }), /* @__PURE__ */ j.createElement("th", {
+	} }, /* @__PURE__ */ A.createElement("thead", null, /* @__PURE__ */ A.createElement("tr", null, /* @__PURE__ */ A.createElement("th", { style: i }), /* @__PURE__ */ A.createElement("th", {
 		style: i,
 		title: n("Share of the channel's pixels at white")
-	}, n("Over")), /* @__PURE__ */ j.createElement("th", {
+	}, n("Over")), /* @__PURE__ */ A.createElement("th", {
 		style: i,
 		title: n("Share of the channel's pixels at black")
-	}, n("Under")), /* @__PURE__ */ j.createElement("th", {
+	}, n("Under")), /* @__PURE__ */ A.createElement("th", {
 		style: i,
 		title: n("Stops from the channel's brightest pixels up to white")
-	}, n("Headroom")))), /* @__PURE__ */ j.createElement("tbody", null, c.map((t) => {
+	}, n("Headroom")))), /* @__PURE__ */ A.createElement("tbody", null, c.map((t) => {
 		let o = e[t];
-		return /* @__PURE__ */ j.createElement("tr", { key: t }, /* @__PURE__ */ j.createElement("th", {
+		return /* @__PURE__ */ A.createElement("tr", { key: t }, /* @__PURE__ */ A.createElement("th", {
 			scope: "row",
 			style: {
 				...i,
 				textAlign: "left"
 			}
-		}, n(ce[t])), /* @__PURE__ */ j.createElement("td", { style: {
+		}, n(le[t])), /* @__PURE__ */ A.createElement("td", { style: {
 			...r,
-			color: a(o.over, le)
-		} }, Z(o.over)), /* @__PURE__ */ j.createElement("td", { style: {
+			color: a(o.over, ue)
+		} }, X(o.over)), /* @__PURE__ */ A.createElement("td", { style: {
 			...r,
-			color: a(o.under, ue)
-		} }, Z(o.under)), /* @__PURE__ */ j.createElement("td", { style: r }, `${o.headroom.toFixed(1)} EV`));
+			color: a(o.under, de)
+		} }, X(o.under)), /* @__PURE__ */ A.createElement("td", { style: r }, `${o.headroom.toFixed(1)} EV`));
 	})));
 }
-function he() {
-	let { SegmentedControl: e, Stack: t, Row: n, Text: r } = M.ui, i = M.stores.useDevelopStore((e) => e.photoId), a = B(), o = ie(), s = M.i18n.useT();
-	j.useEffect(() => se(), []);
+function ge() {
+	let { SegmentedControl: e, Stack: t, Row: n, Text: r } = j.ui, i = j.stores.useDevelopStore((e) => e.photoId), a = z(), o = ae(), s = j.i18n.useT();
+	A.useEffect(() => ce(), []);
 	let c = i !== null && o.kind === "measured" ? o.measurement : null, l = null;
-	return i === null ? l = s("No photo open") : o.kind === "waiting" ? l = s("Measuring…") : o.kind === "none" && (l = s("No measurement: this graphics card can't read this frame back in floats.")), /* @__PURE__ */ j.createElement(t, {
+	return i === null ? l = s("No photo open") : o.kind === "waiting" ? l = s("Measuring…") : o.kind === "none" && (l = s("No measurement: this graphics card can't read this frame back in floats.")), /* @__PURE__ */ A.createElement(t, {
 		gap: 6,
 		style: { padding: "8px 12px" }
-	}, /* @__PURE__ */ j.createElement(me, {
+	}, /* @__PURE__ */ A.createElement(Q, {
 		measurement: c,
 		prefs: a
-	}), l === null ? c && /* @__PURE__ */ j.createElement(Q, { measurement: c }) : /* @__PURE__ */ j.createElement(r, {
+	}), l === null ? c && /* @__PURE__ */ A.createElement(he, { measurement: c }) : /* @__PURE__ */ A.createElement(r, {
 		size: "xs",
 		tone: "muted",
 		selectable: !0
-	}, l), /* @__PURE__ */ j.createElement(e, {
+	}, l), /* @__PURE__ */ A.createElement(e, {
 		size: "sm",
 		value: a.source,
-		onChange: (e) => R("source", e === "asShot" ? "asShot" : "edited"),
+		onChange: (e) => L("source", e === "asShot" ? "asShot" : "edited"),
 		options: [{
 			value: "edited",
 			label: s("Edited"),
@@ -442,13 +445,14 @@ function he() {
 			label: s("As shot"),
 			title: s("The camera's exposure and white balance, before any edit")
 		}]
-	}), /* @__PURE__ */ j.createElement(n, {
+	}), /* @__PURE__ */ A.createElement(n, {
 		gap: 6,
-		align: "stretch"
-	}, /* @__PURE__ */ j.createElement("div", { style: { flex: 1 } }, /* @__PURE__ */ j.createElement(e, {
+		align: "stretch",
+		wrap: !0
+	}, /* @__PURE__ */ A.createElement("div", { style: Z }, /* @__PURE__ */ A.createElement(e, {
 		size: "sm",
 		value: a.layout,
-		onChange: (e) => R("layout", e),
+		onChange: (e) => L("layout", e),
 		options: [{
 			value: "stacked",
 			label: s("Stacked")
@@ -456,10 +460,10 @@ function he() {
 			value: "overlay",
 			label: s("Overlay")
 		}]
-	})), /* @__PURE__ */ j.createElement("div", { style: { flex: 1 } }, /* @__PURE__ */ j.createElement(e, {
+	})), /* @__PURE__ */ A.createElement("div", { style: Z }, /* @__PURE__ */ A.createElement(e, {
 		size: "sm",
 		value: a.scale,
-		onChange: (e) => R("scale", e === "log" ? "log" : "linear"),
+		onChange: (e) => L("scale", e === "log" ? "log" : "linear"),
 		options: [{
 			value: "linear",
 			label: s("Linear"),
@@ -473,23 +477,23 @@ function he() {
 }
 //#endregion
 //#region src/index.tsx
-var $ = "exposure-histogram.panel", ge = 1.2;
-function _e(e) {
-	re(e), e.registerPanel({
+var $ = "exposure-histogram.panel", _e = 1.2;
+function ve(e) {
+	ie(e), e.registerPanel({
 		id: $,
 		title: "Exposure Histogram",
-		component: he,
+		component: ge,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
-			order: ge,
+			order: _e,
 			width: 280
 		},
 		modules: ["develop"],
-		onReset: z
+		onReset: R
 	});
 }
 //#endregion
-export { $ as PANEL_ID, _e as activate };
+export { $ as PANEL_ID, ve as activate };
 
 //# sourceMappingURL=index.js.map

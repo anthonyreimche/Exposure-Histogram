@@ -30,6 +30,11 @@ function percent(share: number): string {
 /** The kit's smallest text size, in pixels, at normal text size. */
 const TEXT_2XS_PX = 9;
 
+// The layout and scale toggles share the row evenly while both fit on one line
+// each; a longer one takes what it needs, and past that the row wraps, so an
+// option never drops under its neighbour.
+const TOGGLE = { flex: "1 1 0%", minWidth: "max-content" } as const;
+
 /** The axis labels sit a pixel under the kit's smallest text, the 8 px the
  *  core Histogram's labels use, and grow with it under Larger text. */
 function useGraphLook(): GraphLook {
@@ -169,8 +174,8 @@ export function ExposureHistogramPanel() {
           { value: "asShot", label: t("As shot"), title: t("The camera's exposure and white balance, before any edit") },
         ]}
       />
-      <Row gap={6} align="stretch">
-        <div style={{ flex: 1 }}>
+      <Row gap={6} align="stretch" wrap>
+        <div style={TOGGLE}>
           <SegmentedControl
             size="sm"
             value={prefs.layout}
@@ -181,7 +186,7 @@ export function ExposureHistogramPanel() {
             ]}
           />
         </div>
-        <div style={{ flex: 1 }}>
+        <div style={TOGGLE}>
           <SegmentedControl
             size="sm"
             value={prefs.scale}

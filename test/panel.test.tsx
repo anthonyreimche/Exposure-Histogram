@@ -216,6 +216,18 @@ describe("ExposureHistogramPanel", () => {
     expect(screen.getByRole("button", { name: "Overlay" }).getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("keeps each toggle's options on one row, wrapping the pair before an option drops under its neighbour", async () => {
+    setup();
+    render(<ExposureHistogramPanel />);
+    await flush();
+    const holders = ["Overlay", "Log"].map((name) => screen.getByRole("button", { name }).closest("[role='group']")!.parentElement!);
+    for (const holder of holders) {
+      expect(holder.style.flex).toBe("1 1 0%");
+      expect(holder.style.minWidth).toBe("max-content");
+    }
+    expect(holders[0].parentElement!.style.flexWrap).toBe("wrap");
+  });
+
   it("redraws in the new theme's colours when the theme changes, without measuring again", async () => {
     drawableCanvas();
     const rig = setup();
